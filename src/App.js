@@ -8,13 +8,10 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import "./App.css";
 
-// Page transition variants
 const pageVariants = {
   initial: { opacity: 0, x: 10 },
   animate: { opacity: 1, x: 0, transition: { duration: 0.3 } },
 };
-
-// --- COMPONENTS ---
 
 const Dashboard = ({ 
   students, firstName, setFirstName, lastName, setLastName, 
@@ -37,32 +34,32 @@ const Dashboard = ({
     </form>
 
     <section className="student-list-container">
-        <h2>Recent Students</h2>
-        <div className="student-list">
-          <AnimatePresence mode="popLayout">
-            {students.map((student) => (
-              <motion.div 
-                key={student.id} 
-                className="student-card" 
-                initial={{ opacity: 0, scale: 0.9 }} 
-                animate={{ opacity: 1, scale: 1 }} 
-                exit={{ opacity: 0, x: -50 }} 
-                layout
-              >
-                <div className="card-main-info">
-                    <div className="avatar">{student.firstName.charAt(0)}{student.lastName.charAt(0)}</div>
-                    <div className="info">
-                      <div className="name">{student.firstName} {student.lastName}</div>
-                      <div className="number">ID: {student.id} | # {student.studentNumber}</div>
-                    </div>
+      <h2>Recent Students</h2>
+      <div className="student-list">
+        <AnimatePresence mode="popLayout">
+          {students.map((student) => (
+            <motion.div 
+              key={student.id} 
+              className="student-card" 
+              initial={{ opacity: 0, scale: 0.9 }} 
+              animate={{ opacity: 1, scale: 1 }} 
+              exit={{ opacity: 0, x: -50 }} 
+              layout
+            >
+              <div className="card-main-info">
+                <div className="avatar">{student.firstName.charAt(0)}{student.lastName.charAt(0)}</div>
+                <div className="info">
+                  <div className="name">{student.firstName} {student.lastName}</div>
+                  <div className="number">ID: {student.id} | # {student.studentNumber}</div>
                 </div>
-                <button className="delete-action-btn" onClick={() => handleDeleteStudent(student.id)}>
-                  <FontAwesomeIcon icon={faTrash} />
-                </button>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
+              </div>
+              <button className="delete-action-btn" onClick={() => handleDeleteStudent(student.id)}>
+                <FontAwesomeIcon icon={faTrash} />
+              </button>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
     </section>
   </motion.div>
 );
@@ -94,11 +91,13 @@ const AdminProfile = () => (
   <motion.div variants={pageVariants} initial="initial" animate="animate" className="profile-view">
     <div className="section-header"><h2><FontAwesomeIcon icon={faUserCircle} /> Profile</h2></div>
     <div className="profile-details-card">
-        <div className="profile-header-main">
-            <div className="large-avatar">IE</div>
-            <div><h3>Ilkin Eyyubov</h3><p>Super Admin</p></div>
-        </div>
-        <div className="info-item"><span>Status:</span> <strong style={{color: '#10b981'}}><FontAwesomeIcon icon={faCheckCircle} /> Online</strong></div>
+      <div className="profile-header-main">
+        <div className="large-avatar">IE</div>
+        <div><h3>Ilkin Eyyubov</h3><p>Super Admin</p></div>
+      </div>
+      <div className="info-item">
+        <span>Status:</span> <strong style={{color: '#10b981'}}><FontAwesomeIcon icon={faCheckCircle} /> Online</strong>
+      </div>
     </div>
   </motion.div>
 );
@@ -107,22 +106,71 @@ const Settings = ({ darkMode, setDarkMode }) => (
   <motion.div variants={pageVariants} initial="initial" animate="animate" className="settings-view">
     <div className="section-header"><h2><FontAwesomeIcon icon={faCog} /> Settings</h2></div>
     <div className="settings-card">
-        <div className="setting-item">
-            <div className="setting-info"><h4>Dark Mode</h4><p>Enable dark mode to protect your eyes</p></div>
-            <div className={`toggle-mock ${darkMode ? 'active' : ''}`} onClick={() => setDarkMode(!darkMode)}></div>
-        </div>
-        <button className="save-settings-btn">Save Settings</button>
+      <div className="setting-item">
+        <div className="setting-info"><h4>Dark Mode</h4><p>Enable dark mode to protect your eyes</p></div>
+        <div className={`toggle-mock ${darkMode ? 'active' : ''}`} onClick={() => setDarkMode(!darkMode)}></div>
+      </div>
+      <button className="save-settings-btn">Save Settings</button>
     </div>
   </motion.div>
 );
 
 const SidebarLink = ({ to, icon, label }) => {
-    const location = useLocation();
-    const isActive = location.pathname === to;
-    return <Link to={to} className={`sidebar-link ${isActive ? 'active' : ''}`}><FontAwesomeIcon icon={icon} className="link-icon" /> {label}</Link>;
+  const location = useLocation();
+  const isActive = location.pathname === to;
+  return <Link to={to} className={`sidebar-link ${isActive ? 'active' : ''}`}><FontAwesomeIcon icon={icon} className="link-icon" /> {label}</Link>;
 };
 
-// --- MAIN APP ---
+const CsvUpload = ({ onUploadSuccess }) => {
+  const [file, setFile] = useState(null);
+  const [result, setResult] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [isError, setIsError] = useState(false);
+
+  const handleUpload = async () => {
+    if (!file) { setResult("Please select a file!"); setIsError(true); return; }
+    if (!file.name.toLowerCase().endsWith(".csv")) { setResult("Only CSV files are allowed!"); setIsError(true); return; }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    setLoading(true);
+    setResult("");
+
+    try {
+      const res = await fetch("http://localhost:8080/api/csv/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const text = await res.text();
+      setResult(text);
+      setIsError(!res.ok);
+      if (res.ok) onUploadSuccess();
+    } catch {
+      setResult("Server connection failed!");
+      setIsError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <motion.div variants={pageVariants} initial="initial" animate="animate" className="csv-view">
+      <div className="section-header"><h2>📂 Upload CSV</h2></div>
+      <div className="csv-card">
+        <input type="file" accept=".csv" onChange={(e) => setFile(e.target.files[0])} />
+        <button className="add-btn" onClick={handleUpload} disabled={loading}>
+          {loading ? "⏳ Uploading..." : "🚀 Upload to DB"}
+        </button>
+        {result && (
+          <div className={isError ? "result-error" : "result-success"}>
+            {result}
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+};
 
 function App() {
   const [darkMode, setDarkMode] = useState(localStorage.getItem("theme") === "dark");
@@ -141,37 +189,43 @@ function App() {
     }
   }, [darkMode]);
 
-  // Data gətiriləndə avtomatik ID-yə görə sıralanması
-  useEffect(() => {
-    fetch("http://localhost:8080/students")
+  const fetchStudents = () => {
+    fetch("http://localhost:8080/api/students")
       .then(res => res.json())
       .then(data => {
-        // ID-yə görə azalan sıra (Yenilər üstdə)
         const sorted = data.sort((a, b) => b.id - a.id);
         setStudents(sorted);
       })
       .catch(() => console.log("Backend offline"));
+  };
+
+  useEffect(() => {
+    fetchStudents();
   }, []);
 
   const handleAddStudent = async () => {
-    if (!firstName || !lastName || !studentNumber) return alert("Please fill in all fields!");
-    const res = await fetch("http://localhost:8080/students/add", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ firstName, lastName, studentNumber }),
+    if (!firstName || !lastName || !studentNumber) 
+        return alert("Please fill in all fields!");
+    
+    const res = await fetch("http://localhost:8080/api/students", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firstName, lastName, studentNumber }),
     });
+
     if (res.ok) {
-      const data = await res.json();
-      // Yeni tələbəni siyahının ən başına əlavə edirik
-      setStudents(prev => [data, ...prev]);
-      setFirstName(""); setLastName(""); setStudentNumber("");
+        const data = await res.json();
+        setStudents(prev => [data, ...prev]); // ← DB-dən gələn data state-ə əlavə olunur
+        setFirstName(""); 
+        setLastName(""); 
+        setStudentNumber("");
     }
-  };
+};
 
   const handleDeleteStudent = async (id) => {
     if (window.confirm("Are you sure you want to delete this student?")) {
-      const res = await fetch(`http://localhost:8080/students/delete/${id}`, { method: "DELETE" });
+      const res = await fetch(`http://localhost:8080/api/students/${id}`, { method: "DELETE" });
       if (res.ok) {
-        // State-i filtrləyərək ID-yə görə silirik
         setStudents(prev => prev.filter(s => s.id !== id));
       }
     }
@@ -184,10 +238,11 @@ function App() {
           <div>
             <h2>STUDENT HUB</h2>
             <nav className="sidebar-nav">
-                <SidebarLink to="/" icon={faThLarge} label="Dashboard" />
-                <SidebarLink to="/courses" icon={faBook} label="Courses" />
-                <SidebarLink to="/profile" icon={faUserCircle} label="Profile" />
-                <SidebarLink to="/settings" icon={faCog} label="Settings" />
+              <SidebarLink to="/" icon={faThLarge} label="Dashboard" />
+              <SidebarLink to="/courses" icon={faBook} label="Courses" />
+              <SidebarLink to="/csv" icon={faGraduationCap} label="CSV Upload" />
+              <SidebarLink to="/profile" icon={faUserCircle} label="Profile" />
+              <SidebarLink to="/settings" icon={faCog} label="Settings" />
             </nav>
           </div>
           <button className="logout-btn"><FontAwesomeIcon icon={faSignOutAlt} /> Logout</button>
@@ -198,12 +253,13 @@ function App() {
             <Link to="/profile" className="profile-btn">Admin Portal</Link>
           </header>
           <AnimatePresence mode="wait">
-              <Routes>
-                <Route path="/" element={<Dashboard students={students} firstName={firstName} setFirstName={setFirstName} lastName={lastName} setLastName={setLastName} studentNumber={studentNumber} setStudentNumber={setStudentNumber} handleAddStudent={handleAddStudent} handleDeleteStudent={handleDeleteStudent} />} />
-                <Route path="/courses" element={<Courses />} />
-                <Route path="/profile" element={<AdminProfile />} />
-                <Route path="/settings" element={<Settings darkMode={darkMode} setDarkMode={setDarkMode} />} />
-              </Routes>
+            <Routes>
+              <Route path="/" element={<Dashboard students={students} firstName={firstName} setFirstName={setFirstName} lastName={lastName} setLastName={setLastName} studentNumber={studentNumber} setStudentNumber={setStudentNumber} handleAddStudent={handleAddStudent} handleDeleteStudent={handleDeleteStudent} />} />
+              <Route path="/courses" element={<Courses />} />
+              <Route path="/csv" element={<CsvUpload onUploadSuccess={fetchStudents} />} />
+              <Route path="/profile" element={<AdminProfile />} />
+              <Route path="/settings" element={<Settings darkMode={darkMode} setDarkMode={setDarkMode} />} />
+            </Routes>
           </AnimatePresence>
         </main>
       </div>
